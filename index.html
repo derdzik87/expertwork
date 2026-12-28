@@ -1,0 +1,346 @@
+HTML
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>expertwork.pl – Katalog Fachowców & Budowlańców</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f6f8fa; color: #1e293b; }
+    .hero-bg {
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      background-image: radial-gradient(#cbd5e1 0.6px, transparent 0.6px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-orange-500 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V19a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V9.5" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="text-lg font-extrabold tracking-tight text-slate-900">expertwork<span class="text-orange-500">.pl</span></div>
+          <div class="text-[10px] text-slate-500 font-medium -mt-0.5">Katalog Fachowców & Budowlańców</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="#kategorie" class="hover:text-slate-900 transition">Przeglądaj kategorie</a>
+        <a href="#promowane" class="hover:text-slate-900 transition">Promowane firmy</a>
+        <a href="#cennik" class="hover:text-slate-900 transition">Cennik pakietów</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button onclick="openModal('addModal')" class="bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition">
+          + Dodaj firmę
+        </button>
+        <button onclick="alert('Po podpięciu Supabase Auth tutaj uruchomi się logowanie przez Google.')" class="hidden sm:flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg transition">
+          Zaloguj przez Google
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero-bg border-b border-slate-200 py-14 sm:py-16 px-4">
+    <div class="max-w-5xl mx-auto text-center">
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+        Znajdź sprawdzonych fachowców do budowy i remontu
+      </h1>
+      <p class="mt-3 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
+        Zweryfikowani dekarze, murarze, hydraulicy i ekipy budowlane w Twojej okolicy
+      </p>
+
+      <div class="mt-8 bg-white p-3 rounded-2xl shadow-lg border border-slate-200 max-w-4xl mx-auto">
+        <form id="searchForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-left">
+          <div class="md:col-span-4 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60 focus-within:border-orange-500 focus-within:bg-white transition">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">📍 Adres budowy / remontu</label>
+            <input id="searchCity" type="text" placeholder="np. Konin, Poznań, Warszawa..." class="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+          </div>
+          <div class="md:col-span-4 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60 focus-within:border-orange-500 focus-within:bg-white transition">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">👷 Kategoria fachowców</label>
+            <select id="searchCategory" class="w-full bg-transparent text-sm text-slate-800 outline-none">
+              <option value="">Wszystkie kategorie</option>
+              <option value="Dekarstwo">Dekarze i Dachy</option>
+              <option value="Elektryka">Elektrycy & Instalacje</option>
+              <option value="Hydraulika">Hydraulicy & Gaz</option>
+              <option value="Murarstwo">Murarze & Fundamenty</option>
+              <option value="Wykończenia">Wykończenia wnętrz</option>
+              <option value="Ocieplenia">Ocieplenia & Elewacje</option>
+            </select>
+          </div>
+          <div class="md:col-span-2 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60 focus-within:border-orange-500 focus-within:bg-white transition">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">📏 Zasięg</label>
+            <select id="searchRadius" class="w-full bg-transparent text-sm font-medium text-slate-800 outline-none">
+              <option value="25">+25 km</option>
+              <option value="50" selected>+50 km</option>
+              <option value="100">+100 km</option>
+              <option value="999">Cała Polska</option>
+            </select>
+          </div>
+          <div class="md:col-span-2 flex">
+            <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm rounded-xl px-4 py-3 shadow-sm transition">
+              🔍 Szukaj
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="kategorie" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-12">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-xl font-bold text-slate-900">Popularne kategorie fachowców</h2>
+      <button onclick="resetFilters()" class="text-sm font-semibold text-orange-600 hover:text-orange-700">Zobacz wszystkie →</button>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <button onclick="filterByCategory('Dekarstwo')" class="group bg-white rounded-xl border border-slate-200 hover:border-orange-400 hover:shadow-md p-4 text-center transition">
+        <div class="h-16 rounded-lg bg-slate-50 flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition">🏠</div>
+        <div class="font-bold text-sm text-slate-900">Dekarze i Dachy</div>
+        <div class="text-[11px] text-slate-500">PKD 43.91.Z</div>
+      </button>
+      <button onclick="filterByCategory('Elektryka')" class="group bg-white rounded-xl border border-slate-200 hover:border-orange-400 hover:shadow-md p-4 text-center transition">
+        <div class="h-16 rounded-lg bg-amber-50 flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition">⚡</div>
+        <div class="font-bold text-sm text-slate-900">Elektrycy & Instalacje</div>
+        <div class="text-[11px] text-slate-500">PKD 43.21.Z</div>
+      </button>
+      <button onclick="filterByCategory('Hydraulika')" class="group bg-white rounded-xl border border-slate-200 hover:border-orange-400 hover:shadow-md p-4 text-center transition">
+        <div class="h-16 rounded-lg bg-sky-50 flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition">🔧</div>
+        <div class="font-bold text-sm text-slate-900">Hydraulicy & Gaz</div>
+        <div class="text-[11px] text-slate-500">PKD 43.22.Z</div>
+      </button>
+      <button onclick="filterByCategory('Murarstwo')" class="group bg-white rounded-xl border border-slate-200 hover:border-orange-400 hover:shadow-md p-4 text-center transition">
+        <div class="h-16 rounded-lg bg-orange-50 flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition">🧱</div>
+        <div class="font-bold text-sm text-slate-900">Murarze & Fundamenty</div>
+        <div class="text-[11px] text-slate-500">PKD 41.20.Z</div>
+      </button>
+      <button onclick="filterByCategory('Wykończenia')" class="group bg-white rounded-xl border border-slate-200 hover:border-orange-400 hover:shadow-md p-4 text-center transition">
+        <div class="h-16 rounded-lg bg-slate-50 flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition">🖌️</div>
+        <div class="font-bold text-sm text-slate-900">Wykończenia wnętrz</div>
+        <div class="text-[11px] text-slate-500">PKD 43.34.Z</div>
+      </button>
+      <button onclick="filterByCategory('Ocieplenia')" class="group bg-white rounded-xl border border-slate-200 hover:border-orange-400 hover:shadow-md p-4 text-center transition">
+        <div class="h-16 rounded-lg bg-amber-50/70 flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition">🏗️</div>
+        <div class="font-bold text-sm text-slate-900">Ocieplenia & Elewacje</div>
+        <div class="text-[11px] text-slate-500">PKD 43.29.Z</div>
+      </button>
+    </div>
+  </section>
+
+  <section id="promowane" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 flex-1">
+    <div class="flex items-center gap-3 mb-5">
+      <h2 class="text-xl font-bold text-slate-900">Promowane firmy w Twojej okolicy</h2>
+      <span class="bg-orange-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Polecane</span>
+    </div>
+    <div id="firmsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+  </section>
+
+  <section id="cennik" class="bg-white border-t border-slate-200 py-12 px-4">
+    <div class="max-w-7xl mx-auto">
+      <h2 class="text-xl font-bold text-slate-900 text-center mb-2">Pakiety promowania wizytówek</h2>
+      <p class="text-sm text-slate-500 text-center mb-8">Wyróżnij swoją firmę nad konkurencją w wybranym zasięgu</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+        <div class="border border-slate-200 rounded-xl p-5">
+          <div class="font-bold text-slate-800">STANDARD</div>
+          <div class="text-2xl font-extrabold mt-1">0 zł</div>
+          <div class="text-slate-500 text-xs mt-2">Darmowa wizytówka w katalogu</div>
+        </div>
+        <div class="border border-amber-300 bg-amber-50/40 rounded-xl p-5">
+          <div class="font-bold text-amber-800">PREMIUM</div>
+          <div class="text-2xl font-extrabold mt-1">9,99 zł</div>
+          <div class="text-slate-600 text-xs mt-2">1 miesiąc • 50 km • kategoria główna</div>
+        </div>
+        <div class="border border-orange-300 bg-orange-50/40 rounded-xl p-5">
+          <div class="font-bold text-orange-700">PREMIUM+</div>
+          <div class="text-2xl font-extrabold mt-1">49,99 zł</div>
+          <div class="text-slate-600 text-xs mt-2">1 rok • 50 km • wszystkie wybrane kategorie</div>
+        </div>
+        <div class="border border-purple-300 bg-purple-50/50 rounded-xl p-5">
+          <div class="font-bold text-purple-800">ULTRA</div>
+          <div class="text-2xl font-extrabold mt-1">99,99 zł</div>
+          <div class="text-slate-600 text-xs mt-2">1 miesiąc • cała Polska • NAD pakietami Premium</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="claimModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900">Jesteś właścicielem firmy?</h3>
+      <p id="claimFirmName" class="text-sm text-orange-600 font-semibold mt-0.5"></p>
+      <p class="text-xs text-slate-500 mt-2">Przejęcie wizytówki jest darmowe. Podaj dane do weryfikacji, aby edytować opis, zdjęcia i numer telefonu.</p>
+      <form onsubmit="event.preventDefault(); alert('Zgłoszenie przejęcia wysłane do weryfikacji!'); closeModal('claimModal');" class="mt-4 space-y-3 text-sm">
+        <input required type="text" placeholder="Imię i nazwisko" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <input required type="email" placeholder="Firmowy adres e-mail" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <input required type="tel" placeholder="Telefon kontaktowy" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <input type="url" placeholder="Strona WWW / wizytówka (opcjonalnie)" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('claimModal')" class="w-1/2 border border-slate-300 text-slate-700 font-medium py-2 rounded-lg">Anuluj</button>
+          <button type="submit" class="w-1/2 bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 rounded-lg">Przejmij za darmo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900">Dodaj swoją firmę</h3>
+      <p class="text-xs text-slate-500 mt-1">Po podpięciu Supabase ten formularz zapisuje firmę prosto do bazy.</p>
+      <form onsubmit="event.preventDefault(); alert('Dziękujemy! Firma zostanie zapisana po podpięciu Supabase.'); closeModal('addModal');" class="mt-4 space-y-3 text-sm">
+        <input required type="text" placeholder="Nazwa firmy" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <input required type="text" placeholder="NIP (do weryfikacji duplikatów)" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <input required type="tel" placeholder="Telefon" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <input required type="text" placeholder="Miasto (wymagane)" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:border-orange-500" />
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('addModal')" class="w-1/2 border border-slate-300 text-slate-700 font-medium py-2 rounded-lg">Anuluj</button>
+          <button type="submit" class="w-1/2 bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 rounded-lg">Zapisz firmę</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 text-center">
+    © 2026 expertwork.pl – Katalog Fachowców & Budowlańców
+  </footer>
+
+  <script>
+    const firms = [
+      {
+        name: "DACH-BUD",
+        subtitle: "Dekarstwo & Cieślarstwo",
+        category: "Dekarstwo",
+        tier: "ULTRA",
+        tierClass: "bg-purple-100 text-purple-700",
+        rating: "4.9",
+        reviews: 128,
+        verified: true,
+        location: "Konin i okolice (do 50 km)",
+        phoneMasked: "+48 602 ••• •••",
+        phoneFull: "+48 602 123 456",
+        tags: "Dachy, pokrycia, więźby",
+        icon: "🏠",
+        iconBg: "bg-slate-100"
+      },
+      {
+        name: "ELEKTRO-INSTAL",
+        subtitle: "Michał Wiśniewski",
+        category: "Elektryka",
+        tier: "PREMIUM+",
+        tierClass: "bg-amber-100 text-amber-800",
+        rating: "4.8",
+        reviews: 64,
+        verified: false,
+        location: "Poznań, Swarzędz",
+        phoneMasked: "+48 731 ••• •••",
+        phoneFull: "+48 731 987 654",
+        tags: "Instalacje elektryczne, fotowoltaika",
+        icon: "⚡",
+        iconBg: "bg-amber-50"
+      },
+      {
+        name: "HYDRO-SERWIS",
+        subtitle: "Instalacje Sanitarne",
+        category: "Hydraulika",
+        tier: "PREMIUM",
+        tierClass: "bg-yellow-100 text-yellow-800",
+        rating: "4.9",
+        reviews: 42,
+        verified: false,
+        location: "Konin, Słupca",
+        phoneMasked: "+48 501 ••• •••",
+        phoneFull: "+48 501 456 789",
+        tags: "Pompy ciepła, hydraulika, ogrzewanie",
+        icon: "🚰",
+        iconBg: "bg-sky-50"
+      }
+    ];
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openClaim(name) {
+      document.getElementById('claimFirmName').innerText = name;
+      openModal('claimModal');
+    }
+
+    function renderFirms(list) {
+      const grid = document.getElementById('firmsGrid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500">Brak firm dla wybranych filtrów. <button onclick="resetFilters()" class="text-orange-600 font-semibold underline ml-1">Wyczyść filtry</button></div>`;
+        return;
+      }
+      grid.innerHTML = list.map((f, idx) => `
+        <div class="bg-white rounded-xl border border-slate-200 hover:shadow-md transition p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-lg ${f.iconBg} flex items-center justify-center text-2xl shrink-0">${f.icon}</div>
+                <div>
+                  <div class="font-bold text-slate-900 text-base leading-snug">${f.name}</div>
+                  <div class="text-xs text-slate-500">${f.subtitle}</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase ${f.tierClass}">${f.tier}</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mt-3 text-xs">
+              <span class="text-amber-500 font-bold">★★★★★</span>
+              <span class="text-slate-700 font-semibold">${f.rating}</span>
+              <span class="text-slate-400">• ${f.reviews} opinii</span>
+              ${f.verified ? `<span class="text-emerald-600 font-medium">✔ Zweryfikowana</span>` : ''}
+            </div>
+
+            <div class="mt-3 space-y-1.5 text-xs text-slate-600">
+              <div>📍 ${f.location}</div>
+              <div>
+                📞 <span id="phone-${idx}" class="font-medium text-slate-800">${f.phoneMasked}</span>
+                <button onclick="document.getElementById('phone-${idx}').innerText='${f.phoneFull}'; this.style.display='none'" class="text-orange-600 hover:text-orange-700 font-semibold ml-1.5">Pokaż numer</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <span class="inline-block bg-slate-100 text-slate-600 text-[11px] font-medium px-2.5 py-1 rounded-md">${f.tags}</span>
+            ${!f.verified ? `<button onclick="openClaim('${f.name}')" class="text-[11px] font-semibold text-orange-600 hover:underline shrink-0">Przejmij wizytówkę</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function applyFilters() {
+      const city = document.getElementById('searchCity').value.trim().toLowerCase();
+      const cat = document.getElementById('searchCategory').value;
+      renderFirms(firms.filter(f =>
+        (!city || f.location.toLowerCase().includes(city)) &&
+        (!cat || f.category === cat)
+      ));
+    }
+
+    function filterByCategory(cat) {
+      document.getElementById('searchCategory').value = cat;
+      applyFilters();
+      document.getElementById('promowane').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetFilters() {
+      document.getElementById('searchCity').value = '';
+      document.getElementById('searchCategory').value = '';
+      renderFirms(firms);
+    }
+
+    document.getElementById('searchForm').addEventListener('submit', e => {
+      e.preventDefault();
+      applyFilters();
+      document.getElementById('promowane').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    renderFirms(firms);
+  </script>
+</body>
+</html>
