@@ -137,7 +137,11 @@
     </div>
   </div>
 
-  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 text-center">© 2026 expertwork.pl</footer>
+  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 text-center flex flex-col sm:flex-row items-center justify-center gap-3">
+  <span>© 2026 expertwork.pl</span>
+  <span class="hidden sm:inline">•</span>
+  <button onclick="openModal('addModal')" class="text-slate-300 hover:text-white underline">Dla firm: dodaj lub przejmij wizytówkę</button>
+</footer>
 
   <script>
     const SUPABASE_URL = "https://mlcnggpztjpdslhhktaz.supabase.co";
