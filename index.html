@@ -35,7 +35,6 @@
       <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
         <a href="#kategorie" onclick="closeProfile();" class="hover:text-slate-900 transition">Kategorie</a>
         <a href="#promowane" onclick="closeProfile();" class="hover:text-slate-900 transition">Firmy</a>
-        <a href="#cennik" onclick="closeProfile();" class="hover:text-slate-900 transition">Pakiety</a>
       </nav>
 
       <div class="flex items-center gap-2.5 shrink-0">
@@ -93,35 +92,6 @@
       </div>
       <div id="firmsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
     </section>
-
-    <section id="cennik" class="bg-white border-t border-slate-200 py-12 px-4">
-      <div class="max-w-7xl mx-auto">
-        <h2 class="text-xl font-bold text-slate-900 text-center mb-2">Pakiety promowania wizytówek</h2>
-        <p class="text-sm text-slate-500 text-center mb-8">Wyróżnij swoją firmę w wybranym zasięgu</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-          <div class="border border-slate-200 rounded-xl p-5">
-            <div class="font-bold text-slate-800">STANDARD</div>
-            <div class="text-2xl font-extrabold mt-1">0 zł</div>
-            <div class="text-slate-500 text-xs mt-2">Zasięg do 10 km</div>
-          </div>
-          <div class="border border-sky-300 bg-sky-50/40 rounded-xl p-5">
-            <div class="font-bold text-sky-800">EXTRA</div>
-            <div class="text-2xl font-extrabold mt-1">9,99 zł / mies.</div>
-            <div class="text-slate-600 text-xs mt-2">Zasięg do 50 km</div>
-          </div>
-          <div class="border border-orange-300 bg-orange-50/40 rounded-xl p-5">
-            <div class="font-bold text-orange-700">PREMIUM</div>
-            <div class="text-2xl font-extrabold mt-1">49,99 zł / rok</div>
-            <div class="text-slate-600 text-xs mt-2">Zasięg do 100 km</div>
-          </div>
-          <div class="border border-purple-300 bg-purple-50/50 rounded-xl p-5">
-            <div class="font-bold text-purple-800">ULTRA</div>
-            <div class="text-2xl font-extrabold mt-1">99,99 zł / mies.</div>
-            <div class="text-slate-600 text-xs mt-2">Zasięg do 150 km • priorytet na liście</div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <section id="profileView" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-10">
@@ -164,7 +134,11 @@
     </div>
   </div>
 
-  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 text-center">© 2026 expertwork.pl</footer>
+  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 text-center flex flex-col sm:flex-row items-center justify-center gap-3">
+    <span>© 2026 expertwork.pl</span>
+    <span class="hidden sm:inline">•</span>
+    <button onclick="openModal('addModal')" class="text-slate-300 hover:text-white underline">Dla firm: dodaj lub przejmij wizytówkę</button>
+  </footer>
 
   <script>
     const SUPABASE_URL = "https://mlcnggpztjpdslhhktaz.supabase.co";
@@ -189,11 +163,11 @@
     ];
 
     const TIER_BONUS = { ULTRA: 15, PREMIUM: 10, EXTRA: 5, STANDARD: 0 };
-    const TIER_CLASS = {
-      ULTRA: "bg-purple-100 text-purple-700",
-      PREMIUM: "bg-orange-100 text-orange-700",
-      EXTRA: "bg-sky-100 text-sky-800",
-      STANDARD: "bg-slate-100 text-slate-700"
+    const TIER_BADGE = {
+      ULTRA: { label: "Polecana", cls: "bg-orange-100 text-orange-700" },
+      PREMIUM: { label: "Wyróżniona", cls: "bg-amber-100 text-amber-800" },
+      EXTRA: { label: "Rozszerzona", cls: "bg-sky-100 text-sky-800" },
+      STANDARD: null
     };
 
     let allFirms = [], activeClaimCompany = null, currentUser = null;
@@ -244,6 +218,8 @@
 
       sorted.forEach(f => {
         const tierKey = String(f.tier || "STANDARD").toUpperCase();
+        const badge = TIER_BADGE[tierKey] || null;
+        const isVerified = f.status === "claimed" || f.status === "verified";
         const card = document.createElement("div");
         card.className = "bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between";
         card.innerHTML = `
@@ -253,9 +229,9 @@
                 <button data-action="profile" class="font-bold text-slate-900 text-base text-left hover:text-orange-600">${escapeHtml(f.name)}</button>
                 <div class="text-xs text-slate-500">${escapeHtml(f.subtitle || f.category || "")}</div>
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase ${TIER_CLASS[tierKey] || TIER_CLASS.STANDARD}">${escapeHtml(tierKey)}</span>
+              ${badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded ${badge.cls}">${badge.label}</span>` : ""}
             </div>
-            <div class="mt-2 text-xs text-slate-600">★ ${Number(f.rating || 0).toFixed(1)} • ${Number(f.reviews_count || 0)} opinii</div>
+            <div class="mt-2 text-xs text-slate-600">★ ${Number(f.rating || 0).toFixed(1)} • ${Number(f.reviews_count || 0)} opinii${isVerified ? ' • <span class="text-emerald-700 font-medium">Zweryfikowana</span>' : ""}</div>
             <div class="mt-2 text-xs text-slate-600">📍 ${escapeHtml(f.location_label || f.city || "")}</div>
             <div class="mt-1 text-xs">📞 <span data-role="phone">${escapeHtml(maskPhone(f.phone))}</span> <button data-action="phone" class="text-orange-600 font-semibold ml-1">Pokaż</button></div>
           </div>
@@ -353,93 +329,4 @@
 
     function closeProfile() {
       history.replaceState(null, "", location.pathname);
-      document.getElementById("profileView").classList.add("hidden");
-      document.getElementById("catalogView").classList.remove("hidden");
-    }
-
-    async function submitReview(e, companyId) {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const { error } = await sb.from("reviews").insert({
-        company_id: companyId,
-        author_name: fd.get("author"),
-        rating: Number(fd.get("rating")),
-        comment: fd.get("comment")
-      });
-      if (error) return alert("Błąd: " + error.message);
-      e.target.reset();
-      alert("Opinia wysłana do moderacji.");
-    }
-
-    function openClaim(id, name) {
-      activeClaimCompany = { id, name };
-      document.getElementById("claimFirmName").textContent = name || "";
-      openModal("claimModal");
-    }
-
-    document.getElementById("addForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const city = document.getElementById("addCity").value.trim();
-      const { error } = await sb.from("companies").insert({
-        name: document.getElementById("addName").value.trim(),
-        category: document.getElementById("addCategory").value,
-        nip: document.getElementById("addNip").value.trim() || null,
-        phone: document.getElementById("addPhone").value.trim(),
-        city,
-        location_label: city,
-        description: document.getElementById("addDesc").value.trim() || null,
-        tier: "STANDARD",
-        status: "unclaimed"
-      });
-      if (error) return alert("Błąd: " + error.message);
-      closeModal("addModal");
-      e.target.reset();
-      await loadFirms();
-    });
-
-    document.getElementById("claimForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      if (!activeClaimCompany) return;
-      const { error } = await sb.from("claims").insert({
-        company_id: activeClaimCompany.id,
-        user_id: currentUser?.id || null,
-        contact_name: document.getElementById("claimName").value.trim(),
-        email: document.getElementById("claimEmail").value.trim(),
-        phone: document.getElementById("claimPhone").value.trim(),
-        website: document.getElementById("claimWebsite").value.trim() || null,
-        status: "pending"
-      });
-      if (error) return alert("Błąd: " + error.message);
-      closeModal("claimModal");
-      e.target.reset();
-      alert("Zgłoszenie zapisane.");
-    });
-
-    async function handleAuth() {
-      if (currentUser) await sb.auth.signOut();
-      else await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
-    }
-
-    async function initAuth() {
-      const { data: { session } } = await sb.auth.getSession();
-      currentUser = session?.user || null;
-      updateAuthBtn();
-      sb.auth.onAuthStateChange((_e, s) => { currentUser = s?.user || null; updateAuthBtn(); });
-    }
-
-    function updateAuthBtn() {
-      document.getElementById("authBtn").textContent = currentUser ? `Wyloguj (${currentUser.email})` : "Zaloguj przez Google";
-    }
-
-    document.getElementById("searchForm").addEventListener("submit", e => {
-      e.preventDefault();
-      applyFilters();
-      document.getElementById("promowane").scrollIntoView({ behavior: "smooth" });
-    });
-
-    renderCategories();
-    loadFirms();
-    initAuth();
-  </script>
-</body>
-</html>
+      document.
