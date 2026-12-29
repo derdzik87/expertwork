@@ -201,25 +201,32 @@
     const openModal = id => document.getElementById(id).classList.remove("hidden");
     const closeModal = id => document.getElementById(id).classList.add("hidden");
     const maskPhone = p => (p && p.length > 7) ? p.slice(0, 7) + " ••• •••" : "+48 ••• ••• •••";
+    const escapeHtml = s => String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
     function renderCategories() {
-      document.getElementById("categoriesGrid").innerHTML = CATEGORIES.map(c => `
-        <button onclick="filterByCategory('${c.key}')" class="group bg-white rounded-xl border border-slate-200 hover:border-orange-400 p-4 text-center transition">
+      const grid = document.getElementById("categoriesGrid");
+      grid.innerHTML = "";
+      CATEGORIES.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "group bg-white rounded-xl border border-slate-200 hover:border-orange-400 p-4 text-center transition";
+        btn.innerHTML = `
           <div class="h-14 rounded-lg ${c.bg} flex items-center justify-center text-3xl mb-2">${c.icon}</div>
-          <div class="font-bold text-sm text-slate-900 leading-tight">${c.label}</div>
-        </button>
-      `).join("");
+          <div class="font-bold text-sm text-slate-900 leading-tight">${escapeHtml(c.label)}</div>
+        `;
+        btn.addEventListener("click", () => filterByCategory(c.key));
+        grid.appendChild(btn);
+      });
 
       const searchSelect = document.getElementById("searchCategory");
       searchSelect.innerHTML = `<option value="">Wszystkie kategorie (${CATEGORIES.length})</option>` +
-        CATEGORIES.map(c => `<option value="${c.key}">${c.label}</option>`).join("");
+        CATEGORIES.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join("");
 
       const addSelect = document.getElementById("addCategory");
-      addSelect.innerHTML = CATEGORIES.map(c => `<option value="${c.key}">${c.label}</option>`).join("");
+      addSelect.innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join("");
     }
 
     function scoreFirm(f, city, cat) {
-      const tierKey = (f.tier || "STANDARD").toUpperCase();
+      const tierKey = String(f.tier || "STANDARD").toUpperCase();
       let s = Number(f.rating || 0) * 10 + (TIER_BONUS[tierKey] || 0);
       if (cat && f.category === cat) s += 30;
       if (city && ((f.city || "").toLowerCase().includes(city) || (f.location_label || "").toLowerCase().includes(city))) s += 40;
@@ -229,32 +236,44 @@
     function renderFirms(list, city = "", cat = "") {
       const sorted = [...list].sort((a, b) => scoreFirm(b, city, cat) - scoreFirm(a, city, cat));
       const grid = document.getElementById("firmsGrid");
+      grid.innerHTML = "";
       if (!sorted.length) {
         grid.innerHTML = `<div class="col-span-full bg-white border rounded-xl p-8 text-center text-slate-500">Brak firm dla wybranych filtrów.</div>`;
         return;
       }
-      grid.innerHTML = sorted.map((f, i) => {
-        const tierKey = (f.tier || "STANDARD").toUpperCase();
-        return `
-        <div class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between">
+
+      sorted.forEach(f => {
+        const tierKey = String(f.tier || "STANDARD").toUpperCase();
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between";
+        card.innerHTML = `
           <div>
             <div class="flex items-start justify-between gap-2">
               <div>
-                <button onclick="openProfile('${f.id}')" class="font-bold text-slate-900 text-base text-left hover:text-orange-600">${f.name}</button>
-                <div class="text-xs text-slate-500">${f.subtitle || f.category}</div>
+                <button data-action="profile" class="font-bold text-slate-900 text-base text-left hover:text-orange-600">${escapeHtml(f.name)}</button>
+                <div class="text-xs text-slate-500">${escapeHtml(f.subtitle || f.category || "")}</div>
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase ${TIER_CLASS[tierKey] \vert{}\vert{} TIER_CLASS.STANDARD}">${tierKey}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase ${TIER_CLASS[tierKey] || TIER_CLASS.STANDARD}">${escapeHtml(tierKey)}</span>
             </div>
-            <div class="mt-2 text-xs text-slate-600">★ ${Number(f.rating \vert{}\vert{} 0).toFixed(1)} •${f.reviews_count || 0} opinii</div>
-            <div class="mt-2 text-xs text-slate-600">📍 ${f.location_label || f.city || ""}</div>
-            <div class="mt-1 text-xs">📞 <span id="p-${i}">${maskPhone(f.phone)}</span> <button onclick="document.getElementById('p-${i}').innerText='${(f.phone||"").replace(/'/g,"")}';this.remove()" class="text-orange-600 font-semibold ml-1">Pokaż</button></div>
+            <div class="mt-2 text-xs text-slate-600">★ ${Number(f.rating || 0).toFixed(1)} • ${Number(f.reviews_count || 0)} opinii</div>
+            <div class="mt-2 text-xs text-slate-600">📍 ${escapeHtml(f.location_label || f.city || "")}</div>
+            <div class="mt-1 text-xs">📞 <span data-role="phone">${escapeHtml(maskPhone(f.phone))}</span> <button data-action="phone" class="text-orange-600 font-semibold ml-1">Pokaż</button></div>
           </div>
           <div class="mt-4 pt-3 border-t flex items-center justify-between text-xs">
-            <button onclick="openProfile('${f.id}')" class="font-semibold text-slate-700 hover:text-orange-600">Profil firmy →</button>
-            <button onclick="openClaim('${f.id}', '${(f.name||"").replace(/'/g,"")}')" class="font-semibold text-orange-600 hover:underline">Czy to Twoja firma?</button>
+            <button data-action="profile" class="font-semibold text-slate-700 hover:text-orange-600">Profil firmy →</button>
+            <button data-action="claim" class="font-semibold text-orange-600 hover:underline">Czy to Twoja firma?</button>
           </div>
-        </div>
-      `}).join("");
+        `;
+
+        card.querySelectorAll('[data-action="profile"]').forEach(el => el.addEventListener("click", () => openProfile(f.id)));
+        const phoneBtn = card.querySelector('[data-action="phone"]');
+        phoneBtn.addEventListener("click", () => {
+          card.querySelector('[data-role="phone"]').textContent = f.phone || "Brak numeru";
+          phoneBtn.remove();
+        });
+        card.querySelector('[data-action="claim"]').addEventListener("click", () => openClaim(f.id, f.name));
+        grid.appendChild(card);
+      });
     }
 
     async function loadFirms() {
@@ -266,12 +285,161 @@
         return;
       }
       allFirms = data || [];
-      badge.textContent = `Supabase połączone (${allFirms.length})`; badge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"; applyFilters(); const idParam = new URLSearchParams(location.search).get("firma"); if (idParam) openProfile(idParam); }  function applyFilters() { const city = document.getElementById("searchCity").value.trim().toLowerCase(); const cat = document.getElementById("searchCategory").value; const minR = Number(document.getElementById("searchRating").value \vert{}\vert{} 0); renderFirms(allFirms.filter(f => (!city \vert{}\vert{} (f.city \vert{}\vert{} "").toLowerCase().includes(city) \vert{}\vert{} (f.voivodeship \vert{}\vert{} "").toLowerCase().includes(city) \vert{}\vert{} (f.location_label \vert{}\vert{} "").toLowerCase().includes(city)) && (!cat \vert{}\vert{} f.category === cat) && Number(f.rating \vert{}\vert{} 0) >= minR ), city, cat); }  function filterByCategory(cat) { document.getElementById("searchCategory").value = cat; applyFilters(); document.getElementById("promowane").scrollIntoView({ behavior: "smooth" }); }  function resetFilters() { document.getElementById("searchCity").value = ""; document.getElementById("searchCategory").value = ""; document.getElementById("searchRating").value = "0"; applyFilters(); }  async function openProfile(id) { const f = allFirms.find(x => String(x.id) === String(id)); if (!f) return; history.replaceState(null, "", `?firma=${encodeURIComponent(id)}`);
+      badge.textContent = `Supabase połączone (${allFirms.length})`;
+      badge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      applyFilters();
+      const idParam = new URLSearchParams(location.search).get("firma");
+      if (idParam) openProfile(idParam);
+    }
+
+    function applyFilters() {
+      const city = document.getElementById("searchCity").value.trim().toLowerCase();
+      const cat = document.getElementById("searchCategory").value;
+      const minR = Number(document.getElementById("searchRating").value || 0);
+      renderFirms(allFirms.filter(f =>
+        (!city || (f.city || "").toLowerCase().includes(city) || (f.voivodeship || "").toLowerCase().includes(city) || (f.location_label || "").toLowerCase().includes(city)) &&
+        (!cat || f.category === cat) &&
+        Number(f.rating || 0) >= minR
+      ), city, cat);
+    }
+
+    function filterByCategory(cat) {
+      document.getElementById("searchCategory").value = cat;
+      applyFilters();
+      document.getElementById("promowane").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetFilters() {
+      document.getElementById("searchCity").value = "";
+      document.getElementById("searchCategory").value = "";
+      document.getElementById("searchRating").value = "0";
+      applyFilters();
+    }
+
+    async function openProfile(id) {
+      const f = allFirms.find(x => String(x.id) === String(id));
+      if (!f) return;
+      history.replaceState(null, "", `?firma=${encodeURIComponent(id)}`);
       const { data: reviews } = await sb.from("reviews").select("*").eq("company_id", id).eq("approved", true).order("created_at", { ascending: false });
       document.getElementById("catalogView").classList.add("hidden");
       document.getElementById("profileView").classList.remove("hidden");
-      document.getElementById("profileContent").innerHTML = `
+      const box = document.getElementById("profileContent");
+      box.innerHTML = `
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 class="text-2xl font-extrabold">${f.name}</h1>
-            <p class="text-sm text-slate-500">${f.category} •${f.location_label || f.city || ""}</p>
+            <h1 class="text-2xl font-extrabold">${escapeHtml(f.name)}</h1>
+            <p class="text-sm text-slate-500">${escapeHtml(f.category || "")} • ${escapeHtml(f.location_label || f.city || "")}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a href="tel:${escapeHtml((f.phone || "").replace(/\s+/g, ""))}" class="bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">Zadzwoń</a>
+            <button id="profileClaimBtn" class="bg-orange-500 text-white text-sm font-semibold px-4 py-2 rounded-lg">Zapytaj o wycenę / Przejmij</button>
+          </div>
+        </div>
+        <p class="text-sm text-slate-700">${escapeHtml(f.description || "Brak opisu działalności.")}</p>
+        <div class="border-t pt-5">
+          <h3 class="font-bold mb-3">Opinie (${(reviews || []).length})</h3>
+          <div class="space-y-2 mb-4">${(reviews || []).map(r => `<div class="border rounded-lg p-3 text-sm"><b>${escapeHtml(r.author_name)}</b> • ★ ${Number(r.rating)}<p class="text-slate-600 mt-1">${escapeHtml(r.comment)}</p></div>`).join("") || "<p class='text-xs text-slate-500'>Brak zatwierdzonych opinii.</p>"}</div>
+          <form id="reviewForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm">
+            <input required name="author" placeholder="Twoje imię" class="border rounded-lg px-3 py-2" />
+            <select name="rating" class="border rounded-lg px-3 py-2"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option></select>
+            <input required name="comment" placeholder="Krótka opinia" class="sm:col-span-2 border rounded-lg px-3 py-2" />
+            <button class="sm:col-span-4 bg-slate-800 text-white py-2 rounded-lg font-semibold">Wyślij opinię do moderacji</button>
+          </form>
+        </div>
+      `;
+      box.querySelector("#profileClaimBtn").addEventListener("click", () => openClaim(f.id, f.name));
+      box.querySelector("#reviewForm").addEventListener("submit", e => submitReview(e, f.id));
+    }
+
+    function closeProfile() {
+      history.replaceState(null, "", location.pathname);
+      document.getElementById("profileView").classList.add("hidden");
+      document.getElementById("catalogView").classList.remove("hidden");
+    }
+
+    async function submitReview(e, companyId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const { error } = await sb.from("reviews").insert({
+        company_id: companyId,
+        author_name: fd.get("author"),
+        rating: Number(fd.get("rating")),
+        comment: fd.get("comment")
+      });
+      if (error) return alert("Błąd: " + error.message);
+      e.target.reset();
+      alert("Opinia wysłana do moderacji.");
+    }
+
+    function openClaim(id, name) {
+      activeClaimCompany = { id, name };
+      document.getElementById("claimFirmName").textContent = name || "";
+      openModal("claimModal");
+    }
+
+    document.getElementById("addForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const city = document.getElementById("addCity").value.trim();
+      const { error } = await sb.from("companies").insert({
+        name: document.getElementById("addName").value.trim(),
+        category: document.getElementById("addCategory").value,
+        nip: document.getElementById("addNip").value.trim() || null,
+        phone: document.getElementById("addPhone").value.trim(),
+        city,
+        location_label: city,
+        description: document.getElementById("addDesc").value.trim() || null,
+        tier: "STANDARD",
+        status: "unclaimed"
+      });
+      if (error) return alert("Błąd: " + error.message);
+      closeModal("addModal");
+      e.target.reset();
+      await loadFirms();
+    });
+
+    document.getElementById("claimForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!activeClaimCompany) return;
+      const { error } = await sb.from("claims").insert({
+        company_id: activeClaimCompany.id,
+        user_id: currentUser?.id || null,
+        contact_name: document.getElementById("claimName").value.trim(),
+        email: document.getElementById("claimEmail").value.trim(),
+        phone: document.getElementById("claimPhone").value.trim(),
+        website: document.getElementById("claimWebsite").value.trim() || null,
+        status: "pending"
+      });
+      if (error) return alert("Błąd: " + error.message);
+      closeModal("claimModal");
+      e.target.reset();
+      alert("Zgłoszenie zapisane.");
+    });
+
+    async function handleAuth() {
+      if (currentUser) await sb.auth.signOut();
+      else await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+    }
+
+    async function initAuth() {
+      const { data: { session } } = await sb.auth.getSession();
+      currentUser = session?.user || null;
+      updateAuthBtn();
+      sb.auth.onAuthStateChange((_e, s) => { currentUser = s?.user || null; updateAuthBtn(); });
+    }
+
+    function updateAuthBtn() {
+      document.getElementById("authBtn").textContent = currentUser ? `Wyloguj (${currentUser.email})` : "Zaloguj przez Google";
+    }
+
+    document.getElementById("searchForm").addEventListener("submit", e => {
+      e.preventDefault();
+      applyFilters();
+      document.getElementById("promowane").scrollIntoView({ behavior: "smooth" });
+    });
+
+    renderCategories();
+    loadFirms();
+    initAuth();
+  </script>
+</body>
+</html>
