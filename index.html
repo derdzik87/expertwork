@@ -227,6 +227,16 @@
     const PHOTO_TARGET_W = 800;
     const PHOTO_TARGET_H = 600;
     const MAX_PHOTOS = 3;
+    function formatDesc(cmd, value = null) {
+  document.getElementById("dashDescEditor")?.focus();
+  document.execCommand(cmd, false, value);
+}
+
+function formatDescSize(size) {
+  if (!size) return;
+  document.getElementById("dashDescEditor")?.focus();
+  document.execCommand("fontSize", false, size);
+}
 
     const CATEGORIES = [
       { key: "Brukarze", label: "Brukarze", slug: "brukarze", icon: "🧱", bg: "bg-stone-100" },
@@ -719,10 +729,49 @@ function processAvatarImage(file) {
             </div>
             <button type="button" onclick="openProfile('${escapeHtml(editingCompany.id)}')" class="text-xs font-semibold text-orange-600 hover:underline">Zobacz publiczny profil →</button>
           </div>
-
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+  <div>
+    <label class="block text-sm font-semibold text-slate-700 mb-1">Telefon kontaktowy</label>
+    <input id="dashPhone" type="tel" placeholder="np. 600 123 456"
+      class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+  </div>
+  <div>
+    <label class="block text-sm font-semibold text-slate-700 mb-1">E-mail firmowy</label>
+    <input id="dashEmail" type="email" placeholder="kontakt@firma.pl"
+      class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+  </div>
+  <div>
+    <label class="block text-sm font-semibold text-slate-700 mb-1">Strona WWW</label>
+    <input id="dashWebsite" type="url" placeholder="https://twojafirma.pl"
+      class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+  </div>
+</div>
           <div>
             <label class="block text-sm font-bold text-slate-900 mb-1.5">Opis firmy i zakres usług</label>
-            <textarea id="dashDesc" rows="5" placeholder="Opisz czym się zajmujesz, od kiedy działasz, jakich materiałów używasz..." class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-orange-400">${escapeHtml(editingCompany.description || "")}</textarea>
+            <div class="border border-slate-300 rounded-xl overflow-hidden bg-white">
+  <!-- Pasek narzędzi -->
+  <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-50 border-b border-slate-200 text-sm">
+    <button type="button" onclick="formatDesc('bold')" class="px-2.5 py-1 rounded hover:bg-slate-200 font-bold" title="Pogrubienie">B</button>
+    <button type="button" onclick="formatDesc('italic')" class="px-2.5 py-1 rounded hover:bg-slate-200 italic" title="Kursywa">I</button>
+    <button type="button" onclick="formatDesc('underline')" class="px-2.5 py-1 rounded hover:bg-slate-200 underline" title="Podkreślenie">U</button>
+    <span class="w-px h-5 bg-slate-300 mx-1"></span>
+    <select onchange="formatDescSize(this.value); this.value='';" class="px-2 py-1 rounded border border-slate-300 bg-white text-xs">
+      <option value="">Rozmiar</option>
+      <option value="2">Mały</option>
+      <option value="3">Normalny</option>
+      <option value="4">Duży</option>
+      <option value="5">Bardzo duży</option>
+    </select>
+    <span class="w-px h-5 bg-slate-300 mx-1"></span>
+    <button type="button" onclick="formatDesc('insertUnorderedList')" class="px-2 py-1 rounded hover:bg-slate-200 text-xs" title="Lista punktowana">• Lista</button>
+    <button type="button" onclick="formatDesc('removeFormat')" class="px-2 py-1 rounded hover:bg-slate-200 text-xs text-slate-500" title="Wyczyść formatowanie">Wyczyść</button>
+  </div>
+
+  <!-- Pole do pisania -->
+  <div id="dashDescEditor" contenteditable="true"
+    class="min-h-[140px] p-3 text-sm text-slate-800 focus:outline-none leading-relaxed"
+    placeholder="Opisz zakres usług, doświadczenie i obszar działania..."></div>
+</div>
           </div>
 
           <div>
@@ -741,7 +790,8 @@ function processAvatarImage(file) {
         </form>
         ${renderPackagesForBusinessHtml(editingCompany.tier)}
       `;
-
+const descEditor = document.getElementById("dashDescEditor");
+if (descEditor) descEditor.innerHTML = editingCompany.description || "";
       document.getElementById("dashEditForm").addEventListener("submit", saveDashboardChanges);
     }
 
@@ -770,20 +820,33 @@ function processAvatarImage(file) {
       const btn = document.getElementById("dashSaveBtn");
       btn.disabled = true;
       btn.textContent = "Zapisywanie...";
+const newPhone = document.getElementById("dashPhone")?.value.trim() || "";
+const newEmail = document.getElementById("dashEmail")?.value.trim() || "";
+const newWebsite = document.getElementById("dashWebsite")?.value.trim() || "";
+const newDesc = document.getElementById("dashDescEditor")?.innerHTML.trim() || "";
 
-      const newDesc = document.getElementById("dashDesc").value.trim();
-      const { error } = await sb.from("companies")
-        .update({ description: newDesc, photos: editingPhotos })
-        .eq("id", editingCompany.id);
+const { error } = await sb.from("companies")
+  .update({
+    phone: newPhone,
+    email: newEmail,
+    website: newWebsite,
+    description: newDesc,
+    photos: editingPhotos
+  })
+  .eq("id", editingCompany.id);
 
-      btn.disabled = false;
-      btn.textContent = "Zapisz zmiany";
+btn.disabled = false;
+btn.textContent = "Zapisz zmiany";
 
-      if (error) return alert("Błąd zapisu: " + error.message);
+if (error) return alert("Błąd zapisu: " + error.message);
 
-      editingCompany.description = newDesc;
-      editingCompany.photos = [...editingPhotos];
-      firmsLoaded = false;
+editingCompany.phone = newPhone;
+editingCompany.email = newEmail;
+editingCompany.website = newWebsite;
+editingCompany.description = newDesc;
+editingCompany.photos = [...editingPhotos];
+firmsLoaded = false;
+alert("Zmiany i zdjęcia zostały zapisane.");
       alert("Zmiany i zdjęcia zostały zapisane.");
     }
 
