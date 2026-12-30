@@ -20,7 +20,7 @@
 
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <a href="?" onclick="event.preventDefault(); closeProfile();" class="flex items-center gap-2.5 shrink-0">
+      <a href="?" onclick="event.preventDefault(); showHomeView();" class="flex items-center gap-2.5 shrink-0">
         <div class="w-9 h-9 rounded-lg bg-orange-500 flex items-center justify-center text-white shadow-sm">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V19a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V9.5" />
@@ -33,9 +33,8 @@
       </a>
 
       <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-        <a href="#kategorie" onclick="closeProfile();" class="hover:text-slate-900 transition">Kategorie</a>
-        <a href="#promowane" onclick="closeProfile();" class="hover:text-slate-900 transition">Firmy</a>
-        
+        <a href="#kategorie" onclick="event.preventDefault(); showHomeView(); setTimeout(() => document.getElementById('kategorie').scrollIntoView({behavior:'smooth'}), 50);" class="hover:text-slate-900 transition">Kategorie</a>
+        <a href="#" onclick="event.preventDefault(); openCategoryView('');" class="hover:text-slate-900 transition">Wszyscy fachowcy</a>
       </nav>
 
       <div class="flex items-center gap-2.5 shrink-0">
@@ -45,25 +44,26 @@
     </div>
   </header>
 
-  <main id="catalogView" class="flex-1">
-    <section class="hero-bg border-b border-slate-200 py-14 sm:py-16 px-4">
+  <!-- WIDOK 1: STRONA GŁÓWNA (bez listy firm) -->
+  <main id="homeView" class="flex-1">
+    <section class="hero-bg border-b border-slate-200 py-14 sm:py-20 px-4">
       <div class="max-w-5xl mx-auto text-center">
         <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">Znajdź sprawdzonych fachowców do budowy i remontu</h1>
-        <p class="mt-3 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">Zweryfikowani dekarze, murarze, hydraulicy, brukarze i ekipy budowlane w Twojej okolicy</p>
+        <p class="mt-3 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">Wybierz kategorię lub wpisz miejscowość, aby zobaczyć zweryfikowane ekipy w Twojej okolicy</p>
 
         <div class="mt-8 bg-white p-3 rounded-2xl shadow-lg border border-slate-200 max-w-4xl mx-auto">
-          <form id="searchForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-left">
+          <form id="homeSearchForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-left">
             <div class="md:col-span-4 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60">
               <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Miejscowość / województwo</label>
-              <input id="searchCity" type="text" placeholder="np. Konin, Wielkopolskie..." class="w-full bg-transparent text-sm text-slate-800 outline-none" />
+              <input id="homeSearchCity" type="text" placeholder="np. Konin, Wielkopolskie..." class="w-full bg-transparent text-sm text-slate-800 outline-none" />
             </div>
             <div class="md:col-span-4 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60">
               <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Kategoria</label>
-              <select id="searchCategory" class="w-full bg-transparent text-sm text-slate-800 outline-none"></select>
+              <select id="homeSearchCategory" class="w-full bg-transparent text-sm text-slate-800 outline-none"></select>
             </div>
             <div class="md:col-span-2 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60">
               <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Min. ocena</label>
-              <select id="searchRating" class="w-full bg-transparent text-sm font-medium text-slate-800 outline-none">
+              <select id="homeSearchRating" class="w-full bg-transparent text-sm font-medium text-slate-800 outline-none">
                 <option value="0">Dowolna</option>
                 <option value="4">4.0+</option>
                 <option value="4.5">4.5+</option>
@@ -78,30 +78,73 @@
       </div>
     </section>
 
-    <section id="kategorie" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-12">
-      <div class="flex items-center justify-between mb-5">
-        <h2 class="text-xl font-bold text-slate-900">Wszystkie kategorie fachowców</h2>
-        <button onclick="resetFilters()" class="text-sm font-semibold text-orange-600 hover:text-orange-700">Pokaż wszystkie →</button>
+    <section id="kategorie" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Wszystkie kategorie fachowców</h2>
+        <button onclick="openCategoryView('')" class="text-sm font-semibold text-orange-600 hover:text-orange-700">Zobacz wszystkie firmy →</button>
       </div>
       <div id="categoriesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4"></div>
     </section>
-
-    <section id="promowane" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
-      <div class="flex items-center gap-3 mb-5">
-        <h2 class="text-xl font-bold text-slate-900">Firmy w katalogu</h2>
-        <span id="dbStatus" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Łączenie...</span>
-      </div>
-      <div id="firmsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
-    </section>
-
-    
   </main>
 
+  <!-- WIDOK 2: PODSTRONA KATEGORII (z ukrytymi slotami pod przyszłe reklamy) -->
+  <section id="categoryView" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <button onclick="showHomeView()" class="text-sm font-semibold text-orange-600 hover:text-orange-700 mb-1 inline-block">← Wróć do kategorii</button>
+        <h1 id="categoryTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900">Wszyscy fachowcy</h1>
+      </div>
+      <span id="dbStatus" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Łączenie...</span>
+    </div>
+
+    <!-- Pasek filtrowania na podstronie kategorii -->
+    <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 mb-8">
+      <form id="catSearchForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-left">
+        <div class="md:col-span-4 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60">
+          <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Miejscowość / województwo</label>
+          <input id="catSearchCity" type="text" placeholder="np. Konin, Wielkopolskie..." class="w-full bg-transparent text-sm text-slate-800 outline-none" />
+        </div>
+        <div class="md:col-span-4 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60">
+          <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Kategoria</label>
+          <select id="catSearchCategory" class="w-full bg-transparent text-sm text-slate-800 outline-none"></select>
+        </div>
+        <div class="md:col-span-2 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60">
+          <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Min. ocena</label>
+          <select id="catSearchRating" class="w-full bg-transparent text-sm font-medium text-slate-800 outline-none">
+            <option value="0">Dowolna</option>
+            <option value="4">4.0+</option>
+            <option value="4.5">4.5+</option>
+            <option value="4.8">4.8+</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 flex gap-2">
+          <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm rounded-xl px-4 py-2.5 shadow-sm transition">Filtruj</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Układ przygotowany pod przyszłe kolumny reklamowe (lewa / środek / prawa) -->
+    <div id="categoryLayout" class="grid grid-cols-1 gap-6">
+      <!-- Lewy slot reklamowy (domyślnie ukryty) -->
+      <aside id="adLeftSlot" class="hidden"></aside>
+
+      <!-- Główna lista firm -->
+      <div>
+        <div id="firmsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+
+      <!-- Prawy slot reklamowy (domyślnie ukryty) -->
+      <aside id="adRightSlot" class="hidden"></aside>
+    </div>
+  </section>
+
+  <!-- WIDOK 3: PROFIL FIRMY -->
   <section id="profileView" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-10">
-    <button onclick="closeProfile()" class="text-sm font-semibold text-orange-600 mb-6">← Wróć do katalogu</button>
+    <button onclick="backFromProfile()" class="text-sm font-semibold text-orange-600 mb-6">← Wróć do listy</button>
     <div id="profileContent" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6"></div>
   </section>
 
+  <!-- MODAL: PRZEJMIJ FIRMĘ -->
   <div id="claimModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
       <h3 class="text-lg font-bold">Czy to Twoja firma?</h3>
@@ -119,6 +162,7 @@
     </div>
   </div>
 
+  <!-- MODAL: DODAJ FIRMĘ -->
   <div id="addModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
       <h3 class="text-lg font-bold">Dodaj swoją firmę</h3>
@@ -138,15 +182,18 @@
   </div>
 
   <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 text-center flex flex-col sm:flex-row items-center justify-center gap-3">
-  <span>© 2026 expertwork.pl</span>
-  <span class="hidden sm:inline">•</span>
-  <button onclick="openModal('addModal')" class="text-slate-300 hover:text-white underline">Dla firm: dodaj lub przejmij wizytówkę</button>
-</footer>
+    <span>© 2026 expertwork.pl</span>
+    <span class="hidden sm:inline">•</span>
+    <button onclick="openModal('addModal')" class="text-slate-300 hover:text-white underline">Dla firm: dodaj lub przejmij wizytówkę</button>
+  </footer>
 
   <script>
     const SUPABASE_URL = "https://mlcnggpztjpdslhhktaz.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1sY25nZ3B6dGpwZHNsaGhrdGF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MjE4NzUsImV4cCI6MjExNDA5Nzg3NX0.R_VnYEAZkMyJJJ1SL9VFHsrzfHw81uYTvYj5LMhOdPI";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Gdy w przyszłości uruchomisz banery reklamowe po bokach, zmień na true
+    const SHOW_AD_SLOTS = false;
 
     const CATEGORIES = [
       { key: "Brukarze", label: "Brukarze", slug: "brukarze", icon: "🧱", bg: "bg-stone-100" },
@@ -166,40 +213,112 @@
     ];
 
     const TIER_BONUS = { ULTRA: 15, PREMIUM: 10, EXTRA: 5, STANDARD: 0 };
-    const TIER_CLASS = {
-      ULTRA: "bg-purple-100 text-purple-700",
-      PREMIUM: "bg-orange-100 text-orange-700",
-      EXTRA: "bg-sky-100 text-sky-800",
-      STANDARD: "bg-slate-100 text-slate-700"
+    const TIER_BADGE = {
+      ULTRA: { label: "Polecana", cls: "bg-orange-100 text-orange-700" },
+      PREMIUM: { label: "Wyróżniona", cls: "bg-amber-100 text-amber-800" },
+      EXTRA: { label: "Rozszerzona", cls: "bg-sky-100 text-sky-800" },
+      STANDARD: null
     };
 
-    let allFirms = [], activeClaimCompany = null, currentUser = null;
+    let allFirms = [];
+    let firmsLoaded = false;
+    let activeClaimCompany = null;
+    let currentUser = null;
+    let lastCategoryKey = "";
 
     const openModal = id => document.getElementById(id).classList.remove("hidden");
     const closeModal = id => document.getElementById(id).classList.add("hidden");
     const maskPhone = p => (p && p.length > 7) ? p.slice(0, 7) + " ••• •••" : "+48 ••• ••• •••";
     const escapeHtml = s => String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
+    function findCategoryBySlugOrKey(val) {
+      if (!val) return null;
+      const v = val.toLowerCase();
+      return CATEGORIES.find(c => c.slug === v || c.key.toLowerCase() === v) || null;
+    }
+
+    function setupAdSlots() {
+      const layout = document.getElementById("categoryLayout");
+      const left = document.getElementById("adLeftSlot");
+      const right = document.getElementById("adRightSlot");
+      const firmsGrid = document.getElementById("firmsGrid");
+
+      if (SHOW_AD_SLOTS) {
+        layout.className = "grid grid-cols-1 xl:grid-cols-[200px_1fr_200px] gap-6 items-start";
+        left.classList.remove("hidden");
+        right.classList.remove("hidden");
+        firmsGrid.className = "grid grid-cols-1 md:grid-cols-2 gap-5";
+      } else {
+        layout.className = "grid grid-cols-1 gap-6";
+        left.classList.add("hidden");
+        right.classList.add("hidden");
+        firmsGrid.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5";
+      }
+    }
+
     function renderCategories() {
       const grid = document.getElementById("categoriesGrid");
       grid.innerHTML = "";
       CATEGORIES.forEach(c => {
         const btn = document.createElement("button");
-        btn.className = "group bg-white rounded-xl border border-slate-200 hover:border-orange-400 p-4 text-center transition";
+        btn.className = "group bg-white rounded-xl border border-slate-200 hover:border-orange-400 hover:shadow-md p-4 text-center transition";
         btn.innerHTML = `
           <div class="h-14 rounded-lg ${c.bg} flex items-center justify-center text-3xl mb-2">${c.icon}</div>
           <div class="font-bold text-sm text-slate-900 leading-tight">${escapeHtml(c.label)}</div>
         `;
-        btn.addEventListener("click", () => filterByCategory(c.key));
+        btn.addEventListener("click", () => openCategoryView(c.key));
         grid.appendChild(btn);
       });
 
-      const searchSelect = document.getElementById("searchCategory");
-      searchSelect.innerHTML = `<option value="">Wszystkie kategorie (${CATEGORIES.length})</option>` +
+      const optsAll = `<option value="">Wszystkie kategorie (${CATEGORIES.length})</option>` +
         CATEGORIES.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join("");
+      document.getElementById("homeSearchCategory").innerHTML = optsAll;
+      document.getElementById("catSearchCategory").innerHTML = optsAll;
+      document.getElementById("addCategory").innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join("");
+    }
 
-      const addSelect = document.getElementById("addCategory");
-      addSelect.innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join("");
+    function showHomeView() {
+      history.replaceState(null, "", location.pathname);
+      document.getElementById("homeView").classList.remove("hidden");
+      document.getElementById("categoryView").classList.add("hidden");
+      document.getElementById("profileView").classList.add("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function openCategoryView(catKey = "", city = "", minRating = "0") {
+      lastCategoryKey = catKey;
+      const catObj = findCategoryBySlugOrKey(catKey);
+      const slug = catObj ? catObj.slug : "";
+      const params = new URLSearchParams();
+      if (slug) params.set("kategoria", slug);
+      if (city) params.set("miasto", city);
+      history.replaceState(null, "", params.toString() ? `?${params.toString()}` : location.pathname);
+
+      document.getElementById("homeView").classList.add("hidden");
+      document.getElementById("profileView").classList.add("hidden");
+      document.getElementById("categoryView").classList.remove("hidden");
+
+      document.getElementById("categoryTitle").textContent = catObj ? catObj.label : "Wszyscy fachowcy";
+      document.getElementById("catSearchCategory").value = catObj ? catObj.key : "";
+      document.getElementById("catSearchCity").value = city;
+      document.getElementById("catSearchRating").value = String(minRating || "0");
+
+      setupAdSlots();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      if (!firmsLoaded) {
+        await loadFirms();
+      } else {
+        applyCategoryFilters();
+      }
+    }
+
+    function backFromProfile() {
+      openCategoryView(
+        lastCategoryKey,
+        document.getElementById("catSearchCity").value.trim(),
+        document.getElementById("catSearchRating").value
+      );
     }
 
     function scoreFirm(f, city, cat) {
@@ -215,12 +334,14 @@
       const grid = document.getElementById("firmsGrid");
       grid.innerHTML = "";
       if (!sorted.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white border rounded-xl p-8 text-center text-slate-500">Brak firm dla wybranych filtrów.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">Brak firm spełniających wybrane kryteria.</div>`;
         return;
       }
 
       sorted.forEach(f => {
         const tierKey = String(f.tier || "STANDARD").toUpperCase();
+        const badge = TIER_BADGE[tierKey] || null;
+        const isVerified = f.status === "claimed" || f.status === "verified";
         const card = document.createElement("div");
         card.className = "bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between";
         card.innerHTML = `
@@ -230,9 +351,9 @@
                 <button data-action="profile" class="font-bold text-slate-900 text-base text-left hover:text-orange-600">${escapeHtml(f.name)}</button>
                 <div class="text-xs text-slate-500">${escapeHtml(f.subtitle || f.category || "")}</div>
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase ${TIER_CLASS[tierKey] || TIER_CLASS.STANDARD}">${escapeHtml(tierKey)}</span>
+              ${badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded ${badge.cls}">${badge.label}</span>` : ""}
             </div>
-            <div class="mt-2 text-xs text-slate-600">★ ${Number(f.rating || 0).toFixed(1)} • ${Number(f.reviews_count || 0)} opinii</div>
+            <div class="mt-2 text-xs text-slate-600">★ ${Number(f.rating || 0).toFixed(1)} • ${Number(f.reviews_count || 0)} opinii${isVerified ? ' • <span class="text-emerald-700 font-medium">Zweryfikowana</span>' : ""}</div>
             <div class="mt-2 text-xs text-slate-600">📍 ${escapeHtml(f.location_label || f.city || "")}</div>
             <div class="mt-1 text-xs">📞 <span data-role="phone">${escapeHtml(maskPhone(f.phone))}</span> <button data-action="phone" class="text-orange-600 font-semibold ml-1">Pokaż</button></div>
           </div>
@@ -255,51 +376,54 @@
 
     async function loadFirms() {
       const badge = document.getElementById("dbStatus");
+      badge.textContent = "Łączenie...";
+      badge.className = "text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-200 text-slate-700";
+
       const { data, error } = await sb.from("companies").select("*").order("created_at", { ascending: false });
       if (error) {
         badge.textContent = "Błąd: " + error.message;
-        badge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+        badge.className = "text-[11px] font-medium px-2.5 py-1 rounded-full bg-rose-100 text-rose-800";
         return;
       }
       allFirms = data || [];
-      badge.textContent = `Supabase połączone (${allFirms.length})`;
-      badge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
-      applyFilters();
-      const idParam = new URLSearchParams(location.search).get("firma");
-      if (idParam) openProfile(idParam);
+      firmsLoaded = true;
+      badge.textContent = `Wyników: ${allFirms.length}`;
+      badge.className = "text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+      applyCategoryFilters();
     }
 
-    function applyFilters() {
-      const city = document.getElementById("searchCity").value.trim().toLowerCase();
-      const cat = document.getElementById("searchCategory").value;
-      const minR = Number(document.getElementById("searchRating").value || 0);
-      renderFirms(allFirms.filter(f =>
+    function applyCategoryFilters() {
+      const city = document.getElementById("catSearchCity").value.trim().toLowerCase();
+      const cat = document.getElementById("catSearchCategory").value;
+      const minR = Number(document.getElementById("catSearchRating").value || 0);
+      lastCategoryKey = cat;
+
+      const catObj = findCategoryBySlugOrKey(cat);
+      document.getElementById("categoryTitle").textContent = catObj ? catObj.label : "Wszyscy fachowcy";
+
+      const filtered = allFirms.filter(f =>
         (!city || (f.city || "").toLowerCase().includes(city) || (f.voivodeship || "").toLowerCase().includes(city) || (f.location_label || "").toLowerCase().includes(city)) &&
         (!cat || f.category === cat) &&
         Number(f.rating || 0) >= minR
-      ), city, cat);
-    }
+      );
 
-    function filterByCategory(cat) {
-      document.getElementById("searchCategory").value = cat;
-      applyFilters();
-      document.getElementById("promowane").scrollIntoView({ behavior: "smooth" });
-    }
-
-    function resetFilters() {
-      document.getElementById("searchCity").value = "";
-      document.getElementById("searchCategory").value = "";
-      document.getElementById("searchRating").value = "0";
-      applyFilters();
+      if (firmsLoaded) {
+        document.getElementById("dbStatus").textContent = `Znaleziono firm: ${filtered.length}`;
+      }
+      renderFirms(filtered, city, cat);
     }
 
     async function openProfile(id) {
+      if (!firmsLoaded) await loadFirms();
       const f = allFirms.find(x => String(x.id) === String(id));
       if (!f) return;
       history.replaceState(null, "", `?firma=${encodeURIComponent(id)}`);
       const { data: reviews } = await sb.from("reviews").select("*").eq("company_id", id).eq("approved", true).order("created_at", { ascending: false });
-      document.getElementById("catalogView").classList.add("hidden");
+
+      document.getElementById("homeView").classList.add("hidden");
+      document.getElementById("categoryView").classList.add("hidden");
       document.getElementById("profileView").classList.remove("hidden");
+
       const box = document.getElementById("profileContent");
       box.innerHTML = `
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -328,12 +452,6 @@
       box.querySelector("#reviewForm").addEventListener("submit", e => submitReview(e, f.id));
     }
 
-    function closeProfile() {
-      history.replaceState(null, "", location.pathname);
-      document.getElementById("profileView").classList.add("hidden");
-      document.getElementById("catalogView").classList.remove("hidden");
-    }
-
     async function submitReview(e, companyId) {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -354,12 +472,34 @@
       openModal("claimModal");
     }
 
+    document.getElementById("homeSearchForm").addEventListener("submit", e => {
+      e.preventDefault();
+      openCategoryView(
+        document.getElementById("homeSearchCategory").value,
+        document.getElementById("homeSearchCity").value.trim(),
+        document.getElementById("homeSearchRating").value
+      );
+    });
+
+    document.getElementById("catSearchForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const cat = document.getElementById("catSearchCategory").value;
+      const city = document.getElementById("catSearchCity").value.trim();
+      const catObj = findCategoryBySlugOrKey(cat);
+      const params = new URLSearchParams();
+      if (catObj) params.set("kategoria", catObj.slug);
+      if (city) params.set("miasto", city);
+      history.replaceState(null, "", params.toString() ? `?${params.toString()}` : location.pathname);
+      applyCategoryFilters();
+    });
+
     document.getElementById("addForm").addEventListener("submit", async e => {
       e.preventDefault();
       const city = document.getElementById("addCity").value.trim();
+      const category = document.getElementById("addCategory").value;
       const { error } = await sb.from("companies").insert({
         name: document.getElementById("addName").value.trim(),
-        category: document.getElementById("addCategory").value,
+        category,
         nip: document.getElementById("addNip").value.trim() || null,
         phone: document.getElementById("addPhone").value.trim(),
         city,
@@ -371,7 +511,8 @@
       if (error) return alert("Błąd: " + error.message);
       closeModal("addModal");
       e.target.reset();
-      await loadFirms();
+      firmsLoaded = false;
+      openCategoryView(category, city);
     });
 
     document.getElementById("claimForm").addEventListener("submit", async e => {
@@ -408,15 +549,20 @@
       document.getElementById("authBtn").textContent = currentUser ? `Wyloguj (${currentUser.email})` : "Zaloguj przez Google";
     }
 
-    document.getElementById("searchForm").addEventListener("submit", e => {
-      e.preventDefault();
-      applyFilters();
-      document.getElementById("promowane").scrollIntoView({ behavior: "smooth" });
-    });
-
+    // Start aplikacji + obsługa bezpośrednich linków (?kategoria=dekarze, ?firma=...)
     renderCategories();
-    loadFirms();
     initAuth();
+
+    const urlParams = new URLSearchParams(location.search);
+    const paramFirma = urlParams.get("firma");
+    const paramKat = urlParams.get("kategoria");
+    const paramMiasto = urlParams.get("miasto") || "";
+
+    if (paramFirma) {
+      openProfile(paramFirma);
+    } else if (paramKat !== null || paramMiasto) {
+      openCategoryView(paramKat || "", paramMiasto);
+    }
   </script>
 </body>
 </html>
