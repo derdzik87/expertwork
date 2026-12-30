@@ -609,15 +609,37 @@ function processAvatarImage(file) {
             <a href="tel:${escapeHtml((f.phone || "").replace(/\s+/g, ""))}" class="bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">Zadzwoń</a>
             <button id="profileClaimBtn" class="bg-orange-500 text-white text-sm font-semibold px-4 py-2 rounded-lg">Zapytaj o wycenę / Przejmij</button>
           </div>
-        </div>
+       </div>
         ${galleryHtml}
-        <p class="text-sm text-slate-700 whitespace-pre-line">${escapeHtml(f.description || "Brak opisu działalności.")}</p>
-        <div class="border-t pt-5">
-          <h3 class="font-bold mb-3">Opinie (${(reviews || []).length})</h3>
-          <div class="space-y-2 mb-4">${(reviews || []).map(r => `<div class="border rounded-lg p-3 text-sm"><b>${escapeHtml(r.author_name)}</b> • ★ ${Number(r.rating)}<p class="text-slate-600 mt-1">${escapeHtml(r.comment)}</p></div>`).join("") || "<p class='text-xs text-slate-500'>Brak zatwierdzonych opinii.</p>"}</div>
-          <form id="reviewForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm">
-            <input required name="author" placeholder="Twoje imię" class="border rounded-lg px-3 py-2" />
-            <select name="rating" class="border rounded-lg px-3 py-2"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option></select>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
+          ${f.phone ? `
+            <a href="tel:${escapeHtml(f.phone.replace(/\s+/g, ''))}"
+               class="flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-sm font-semibold transition">
+              <span>📞</span>
+              <span>${escapeHtml(f.phone)}</span>
+            </a>
+          ` : ''}
+
+          ${f.email ? `
+            <div role="button" tabindex="0"
+               onclick="const e=this.querySelector('.email-val'); const lbl=this.querySelector('.email-lbl'); const show=e.classList.contains('hidden'); e.classList.toggle('hidden'); lbl.classList.toggle('hidden', show);"
+               class="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-4 py-2.5 text-sm font-semibold transition cursor-pointer">
+              <span>✉️</span>
+              <span class="email-lbl">Pokaż e-mail</span>
+              <a href="mailto:${escapeHtml(f.email)}" onclick="event.stopPropagation()" class="email-val hidden underline text-orange-600">${escapeHtml(f.email)}</a>
+            </div>
+          ` : ''}
+
+          ${f.website ? `
+            <a href="${escapeHtml(f.website.startsWith('http') ? f.website : 'https://' + f.website)}"
+               target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 px-4 py-2.5 text-sm font-semibold transition">
+              <span>🌐</span>
+              <span class="truncate">${escapeHtml(f.website.replace(/^https?:\/\//, ''))}</span>
+            </a>
+          ` : ''}
+        </div>
+        <div class="text-sm text-slate-700 space-y-2 leading-relaxed">${f.description || "Brak opisu działalności."}</div>
             <input required name="comment" placeholder="Krótka opinia" class="sm:col-span-2 border rounded-lg px-3 py-2" />
             <button class="sm:col-span-4 bg-slate-800 text-white py-2 rounded-lg font-semibold">Wyślij opinię do moderacji</button>
           </form>
@@ -763,6 +785,10 @@ function processAvatarImage(file) {
       <option value="5">Bardzo duży</option>
     </select>
     <span class="w-px h-5 bg-slate-300 mx-1"></span>
+    <span class="w-px h-5 bg-slate-300 mx-1"></span>
+<button type="button" onclick="formatDesc('justifyLeft')" class="px-2.5 py-1 rounded hover:bg-slate-200 text-xs" title="Do lewej">⬅ Lewo</button>
+<button type="button" onclick="formatDesc('justifyCenter')" class="px-2.5 py-1 rounded hover:bg-slate-200 text-xs" title="Wyśrodkuj">⬌ Środek</button>
+<button type="button" onclick="formatDesc('justifyRight')" class="px-2.5 py-1 rounded hover:bg-slate-200 text-xs" title="Do prawej">➡ Prawo</button>
     <button type="button" onclick="formatDesc('insertUnorderedList')" class="px-2 py-1 rounded hover:bg-slate-200 text-xs" title="Lista punktowana">• Lista</button>
     <button type="button" onclick="formatDesc('removeFormat')" class="px-2 py-1 rounded hover:bg-slate-200 text-xs text-slate-500" title="Wyczyść formatowanie">Wyczyść</button>
   </div>
