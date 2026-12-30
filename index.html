@@ -14,6 +14,21 @@
       background-image: radial-gradient(#cbd5e1 0.6px, transparent 0.6px);
       background-size: 24px 24px;
     }
+    CSS
+.gallery-tile {
+  aspect-ratio: 4 / 3;
+  background: #f4f5f7;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gallery-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -252,42 +267,36 @@
     const maskPhone = p => (p && p.length > 7) ? p.slice(0, 7) + " ••• •••" : "+48 ••• ••• •••";
     const escapeHtml = s => String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
-    // Automatyczne kadrowanie i ujednolicanie zdjęcia do 800x600 px (4:3, JPEG 0.82)
-    function processAndResizeImage(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Nie udało się odczytać pliku."));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error("Nieprawidłowy plik graficzny."));
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            canvas.width = PHOTO_TARGET_W;
-            canvas.height = PHOTO_TARGET_H;
-            const ctx = canvas.getContext("2d");
+// Łagodniejsze skalowanie zdjęcia bez drastycznego ucinania (max 1200 px, JPEG 0.82)
+function processAvatarImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Nie udało się odczytać pliku."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Nieprawidłowy plik graficzny."));
+      img.onload = () => {
+        const maxSide = 1200;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const targetW = Math.max(1, Math.round(img.width * scale));
+        const targetH = Math.max(1, Math.round(img.height * scale));
 
-            const targetRatio = PHOTO_TARGET_W / PHOTO_TARGET_H;
-            const imgRatio = img.width / img.height;
-            let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
 
-            if (imgRatio > targetRatio) {
-              sw = img.height * targetRatio;
-              sx = (img.width - sw) / 2;
-            } else {
-              sh = img.width / targetRatio;
-              sy = (img.height - sh) / 2;
-            }
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
 
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, PHOTO_TARGET_W, PHOTO_TARGET_H);
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, PHOTO_TARGET_W, PHOTO_TARGET_H);
-            resolve(canvas.toDataURL("image/jpeg", 0.82));
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
     function calcDistanceKm(lat1, lng1, lat2, lng2) {
       const R = 6371;
