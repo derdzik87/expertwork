@@ -38,6 +38,7 @@
       </nav>
 
       <div class="flex items-center gap-2.5 shrink-0">
+        <button id="panelBtn" onclick="openDashboardView()" class="hidden bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">Moja firma</button>
         <button onclick="openModal('addModal')" class="bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition">+ Dodaj firmę</button>
         <button id="authBtn" onclick="handleAuth()" class="hidden sm:flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg transition">Zaloguj przez Google</button>
       </div>
@@ -101,7 +102,6 @@
       <span id="dbStatus" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Łączenie...</span>
     </div>
 
-    <!-- Pasek filtrowania na podstronie kategorii -->
     <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 mb-8">
       <form id="catSearchForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-left">
         <div class="md:col-span-4 px-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60 flex items-center justify-between gap-2">
@@ -130,7 +130,6 @@
       </form>
     </div>
 
-    <!-- Układ przygotowany pod przyszłe kolumny reklamowe (lewa / środek / prawa) -->
     <div id="categoryLayout" class="grid grid-cols-1 gap-6">
       <aside id="adLeftSlot" class="hidden"></aside>
       <div>
@@ -144,6 +143,20 @@
   <section id="profileView" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-10">
     <button onclick="backFromProfile()" class="text-sm font-semibold text-orange-600 mb-6">← Wróć do listy</button>
     <div id="profileContent" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6"></div>
+  </section>
+
+  <!-- WIDOK 4: PANEL DLA ZALOGOWANEJ FIRMY (edycja opisu, 3 zdjęcia auto-kadrowane, pakiety) -->
+  <section id="dashboardView" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-10">
+    <button onclick="showHomeView()" class="text-sm font-semibold text-orange-600 mb-4 inline-block">← Wróć na stronę główną</button>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Panel Twojej firmy</h1>
+        <p class="text-sm text-slate-500">Uzupełnij opis, dodaj do 3 zdjęć realizacji i zarządzaj zasięgiem wizytówki.</p>
+      </div>
+      <span id="dashUserEmail" class="text-xs font-medium px-3 py-1 rounded-full bg-slate-200 text-slate-700"></span>
+    </div>
+
+    <div id="dashboardContent" class="space-y-6"></div>
   </section>
 
   <!-- MODAL: PRZEJMIJ FIRMĘ -->
@@ -196,6 +209,9 @@
 
     const SHOW_AD_SLOTS = false;
     const SEARCH_RADIUS_KM = 25;
+    const PHOTO_TARGET_W = 800;
+    const PHOTO_TARGET_H = 600;
+    const MAX_PHOTOS = 3;
 
     const CATEGORIES = [
       { key: "Brukarze", label: "Brukarze", slug: "brukarze", icon: "🧱", bg: "bg-stone-100" },
@@ -227,15 +243,52 @@
     let activeClaimCompany = null;
     let currentUser = null;
     let lastCategoryKey = "";
-    // Aktywny środek wyszukiwania (współrzędne + opis)
-    let activeCoords = null; // { lat: number, lng: number, label: string }
+    let activeCoords = null;
+    let editingCompany = null;
+    let editingPhotos = [];
 
     const openModal = id => document.getElementById(id).classList.remove("hidden");
     const closeModal = id => document.getElementById(id).classList.add("hidden");
     const maskPhone = p => (p && p.length > 7) ? p.slice(0, 7) + " ••• •••" : "+48 ••• ••• •••";
     const escapeHtml = s => String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
-    // Obliczanie odległości w km (wzór Haversine)
+    // Automatyczne kadrowanie i ujednolicanie zdjęcia do 800x600 px (4:3, JPEG 0.82)
+    function processAndResizeImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Nie udało się odczytać pliku."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Nieprawidłowy plik graficzny."));
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = PHOTO_TARGET_W;
+            canvas.height = PHOTO_TARGET_H;
+            const ctx = canvas.getContext("2d");
+
+            const targetRatio = PHOTO_TARGET_W / PHOTO_TARGET_H;
+            const imgRatio = img.width / img.height;
+            let sx = 0, sy = 0, sw = img.width, sh = img.height;
+
+            if (imgRatio > targetRatio) {
+              sw = img.height * targetRatio;
+              sx = (img.width - sw) / 2;
+            } else {
+              sh = img.width / targetRatio;
+              sy = (img.height - sh) / 2;
+            }
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, PHOTO_TARGET_W, PHOTO_TARGET_H);
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, PHOTO_TARGET_W, PHOTO_TARGET_H);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     function calcDistanceKm(lat1, lng1, lat2, lng2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -246,18 +299,13 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    // Darmowa zamiana nazwy miejscowości na współrzędne (OpenStreetMap Nominatim)
     async function geocodeCity(query) {
       if (!query) return null;
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pl&q=${encodeURIComponent(query)}`);
         const data = await res.json();
         if (data && data.length > 0) {
-          return {
-            lat: parseFloat(data[0].lat),
-            lng: parseFloat(data[0].lon),
-            label: query
-          };
+          return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), label: query };
         }
       } catch (e) {
         console.warn("Geokodowanie nie powiodło się:", e);
@@ -265,7 +313,6 @@
       return null;
     }
 
-    // Pobranie lokalizacji użytkownika z przeglądarki (GPS / IP)
     function useMyLocation(source) {
       if (!navigator.geolocation) {
         alert("Twoja przeglądarka nie obsługuje geolokalizacji.");
@@ -276,11 +323,7 @@
 
       navigator.geolocation.getCurrentPosition(
         pos => {
-          activeCoords = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            label: "Twoja lokalizacja"
-          };
+          activeCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Twoja lokalizacja" };
           if (source === "home") {
             document.getElementById("homeSearchCity").value = "Twoja lokalizacja";
             openCategoryView(
@@ -306,6 +349,13 @@
       if (!val) return null;
       const v = val.toLowerCase();
       return CATEGORIES.find(c => c.slug === v || c.key.toLowerCase() === v) || null;
+    }
+
+    function hideAllViews() {
+      document.getElementById("homeView").classList.add("hidden");
+      document.getElementById("categoryView").classList.add("hidden");
+      document.getElementById("profileView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.add("hidden");
     }
 
     function setupAdSlots() {
@@ -350,9 +400,8 @@
 
     function showHomeView() {
       history.replaceState(null, "", location.pathname);
+      hideAllViews();
       document.getElementById("homeView").classList.remove("hidden");
-      document.getElementById("categoryView").classList.add("hidden");
-      document.getElementById("profileView").classList.add("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -361,21 +410,16 @@
       const catObj = findCategoryBySlugOrKey(catKey);
       const slug = catObj ? catObj.slug : "";
 
-      if (coordsOverride) {
-        activeCoords = coordsOverride;
-      } else if (city && city !== "Twoja lokalizacja") {
-        activeCoords = await geocodeCity(city);
-      } else if (!city) {
-        activeCoords = null;
-      }
+      if (coordsOverride) activeCoords = coordsOverride;
+      else if (city && city !== "Twoja lokalizacja") activeCoords = await geocodeCity(city);
+      else if (!city) activeCoords = null;
 
       const params = new URLSearchParams();
       if (slug) params.set("kategoria", slug);
       if (city && city !== "Twoja lokalizacja") params.set("miasto", city);
       history.replaceState(null, "", params.toString() ? `?${params.toString()}` : location.pathname);
 
-      document.getElementById("homeView").classList.add("hidden");
-      document.getElementById("profileView").classList.add("hidden");
+      hideAllViews();
       document.getElementById("categoryView").classList.remove("hidden");
 
       document.getElementById("categoryTitle").textContent = catObj ? catObj.label : "Wszyscy fachowcy";
@@ -386,11 +430,8 @@
       setupAdSlots();
       window.scrollTo({ top: 0, behavior: "smooth" });
 
-      if (!firmsLoaded) {
-        await loadFirms();
-      } else {
-        applyCategoryFilters();
-      }
+      if (!firmsLoaded) await loadFirms();
+      else applyCategoryFilters();
     }
 
     function backFromProfile() {
@@ -406,11 +447,8 @@
       const tierKey = String(f.tier || "STANDARD").toUpperCase();
       let s = Number(f.rating || 0) * 10 + (TIER_BONUS[tierKey] || 0);
       if (cat && f.category === cat) s += 30;
-      if (typeof f._distanceKm === "number") {
-        s += Math.max(0, 50 - f._distanceKm * 2); // bliższe firmy wyżej
-      } else if (city && ((f.city || "").toLowerCase().includes(city) || (f.location_label || "").toLowerCase().includes(city))) {
-        s += 40;
-      }
+      if (typeof f._distanceKm === "number") s += Math.max(0, 50 - f._distanceKm * 2);
+      else if (city && ((f.city || "").toLowerCase().includes(city) || (f.location_label || "").toLowerCase().includes(city))) s += 40;
       return s;
     }
 
@@ -506,17 +544,9 @@
       }).filter(f => {
         if (cat && f.category !== cat) return false;
         if (Number(f.rating || 0) < minR) return false;
-
         if (activeCoords) {
-          // Jeśli firma ma współrzędne -> sprawdzamy promień 25 km
-          if (typeof f._distanceKm === "number") {
-            return f._distanceKm <= SEARCH_RADIUS_KM;
-          }
-          // Jeśli firma nie ma jeszcze lat/lng w bazie -> dopasuj awaryjnie po nazwie miasta
-          if (city) {
-            return (f.city || "").toLowerCase().includes(city) ||
-                   (f.location_label || "").toLowerCase().includes(city);
-          }
+          if (typeof f._distanceKm === "number") return f._distanceKm <= SEARCH_RADIUS_KM;
+          if (city) return (f.city || "").toLowerCase().includes(city) || (f.location_label || "").toLowerCase().includes(city);
           return true;
         } else if (city) {
           return (f.city || "").toLowerCase().includes(city) ||
@@ -526,9 +556,7 @@
         return true;
       });
 
-      if (firmsLoaded) {
-        document.getElementById("dbStatus").textContent = `Znaleziono firm: ${filtered.length}`;
-      }
+      if (firmsLoaded) document.getElementById("dbStatus").textContent = `Znaleziono firm: ${filtered.length}`;
       renderFirms(filtered, city, cat);
     }
 
@@ -539,9 +567,17 @@
       history.replaceState(null, "", `?firma=${encodeURIComponent(id)}`);
       const { data: reviews } = await sb.from("reviews").select("*").eq("company_id", id).eq("approved", true).order("created_at", { ascending: false });
 
-      document.getElementById("homeView").classList.add("hidden");
-      document.getElementById("categoryView").classList.add("hidden");
+      hideAllViews();
       document.getElementById("profileView").classList.remove("hidden");
+
+      const photos = Array.isArray(f.photos) ? f.photos.slice(0, MAX_PHOTOS) : [];
+      const galleryHtml = photos.length
+        ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">${photos.map(url => `
+            <div class="aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+              <img src="${escapeHtml(url)}" alt="Realizacja" class="w-full h-full object-cover" />
+            </div>`).join("")}
+          </div>`
+        : "";
 
       const box = document.getElementById("profileContent");
       box.innerHTML = `
@@ -555,7 +591,8 @@
             <button id="profileClaimBtn" class="bg-orange-500 text-white text-sm font-semibold px-4 py-2 rounded-lg">Zapytaj o wycenę / Przejmij</button>
           </div>
         </div>
-        <p class="text-sm text-slate-700">${escapeHtml(f.description || "Brak opisu działalności.")}</p>
+        ${galleryHtml}
+        <p class="text-sm text-slate-700 whitespace-pre-line">${escapeHtml(f.description || "Brak opisu działalności.")}</p>
         <div class="border-t pt-5">
           <h3 class="font-bold mb-3">Opinie (${(reviews || []).length})</h3>
           <div class="space-y-2 mb-4">${(reviews || []).map(r => `<div class="border rounded-lg p-3 text-sm"><b>${escapeHtml(r.author_name)}</b> • ★ ${Number(r.rating)}<p class="text-slate-600 mt-1">${escapeHtml(r.comment)}</p></div>`).join("") || "<p class='text-xs text-slate-500'>Brak zatwierdzonych opinii.</p>"}</div>
@@ -569,6 +606,176 @@
       `;
       box.querySelector("#profileClaimBtn").addEventListener("click", () => openClaim(f.id, f.name));
       box.querySelector("#reviewForm").addEventListener("submit", e => submitReview(e, f.id));
+    }
+
+    // --- PANEL DLA ZALOGOWANEJ FIRMY ---
+    async function openDashboardView() {
+      if (!currentUser) {
+        alert("Najpierw zaloguj się przez Google.");
+        return;
+      }
+      hideAllViews();
+      document.getElementById("dashboardView").classList.remove("hidden");
+      document.getElementById("dashUserEmail").textContent = currentUser.email || "";
+
+      const content = document.getElementById("dashboardContent");
+      content.innerHTML = `<div class="bg-white border rounded-2xl p-6 text-sm text-slate-500">Ładowanie Twojej wizytówki...</div>`;
+
+      const { data, error } = await sb.from("companies").select("*").eq("owner_id", currentUser.id).limit(1);
+      if (error) {
+        content.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-sm text-rose-800">Błąd pobierania danych: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+
+      if (!data || !data.length) {
+        content.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4">
+            <h2 class="text-lg font-bold text-slate-900">Nie masz jeszcze przypisanej wizytówki</h2>
+            <p class="text-sm text-slate-600 max-w-md mx-auto">Wyszukaj swoją firmę w katalogu i kliknij „Czy to Twoja firma?” albo dodaj ją jako nową.</p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <button onclick="openCategoryView('')" class="border border-slate-300 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-50">Znajdź moją firmę</button>
+              <button onclick="openModal('addModal')" class="bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-orange-600">+ Dodaj nową firmę</button>
+            </div>
+          </div>
+          ${renderPackagesForBusinessHtml("STANDARD")}
+        `;
+        return;
+      }
+
+      editingCompany = data[0];
+      editingPhotos = Array.isArray(editingCompany.photos) ? [...editingCompany.photos] : [];
+      renderDashboardEditor();
+    }
+
+    function renderPackagesForBusinessHtml(currentTier) {
+      const t = String(currentTier || "STANDARD").toUpperCase();
+      return `
+        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+          <h2 class="text-lg font-bold text-slate-900">Pakiety promowania wizytówki</h2>
+          <p class="text-xs text-slate-500 mb-5">Widoczne wyłącznie w panelu firmowym. Aktualny pakiet: <b>${escapeHtml(t)}</b></p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+            <div class="border ${t === "STANDARD" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200"} rounded-xl p-4">
+              <div class="font-bold">STANDARD</div>
+              <div class="text-xl font-extrabold mt-1">0 zł</div>
+              <div class="text-xs text-slate-500 mt-1">Zasięg do 10 km</div>
+            </div>
+            <div class="border ${t === "EXTRA" ? "border-sky-600 ring-1 ring-sky-600" : "border-sky-200 bg-sky-50/40"} rounded-xl p-4">
+              <div class="font-bold text-sky-800">EXTRA</div>
+              <div class="text-xl font-extrabold mt-1">9,99 zł / mies.</div>
+              <div class="text-xs text-slate-600 mt-1">Zasięg do 50 km</div>
+            </div>
+            <div class="border ${t === "PREMIUM" ? "border-orange-600 ring-1 ring-orange-600" : "border-orange-200 bg-orange-50/40"} rounded-xl p-4">
+              <div class="font-bold text-orange-700">PREMIUM</div>
+              <div class="text-xl font-extrabold mt-1">49,99 zł / rok</div>
+              <div class="text-xs text-slate-600 mt-1">Zasięg do 100 km</div>
+            </div>
+            <div class="border ${t === "ULTRA" ? "border-purple-700 ring-1 ring-purple-700" : "border-purple-200 bg-purple-50/50"} rounded-xl p-4">
+              <div class="font-bold text-purple-800">ULTRA</div>
+              <div class="text-xl font-extrabold mt-1">99,99 zł / mies.</div>
+              <div class="text-xs text-slate-600 mt-1">Zasięg do 150 km • priorytet</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboardEditor() {
+      const content = document.getElementById("dashboardContent");
+      const photosSlots = [0, 1, 2].map(idx => {
+        const src = editingPhotos[idx];
+        if (src) {
+          return `
+            <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
+              <img src="${escapeHtml(src)}" class="w-full h-full object-cover" />
+              <button type="button" onclick="removeDashPhoto(${idx})" class="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">Usuń</button>
+            </div>
+          `;
+        }
+        return `
+          <label class="aspect-[4/3] rounded-xl border-2 border-dashed border-slate-300 hover:border-orange-400 bg-slate-50 flex flex-col items-center justify-center cursor-pointer transition text-slate-500 p-4 text-center">
+            <span class="text-2xl mb-1">📷</span>
+            <span class="text-xs font-semibold">Dodaj zdjęcie (${idx + 1}/3)</span>
+            <span class="text-[10px] mt-0.5">Auto-format 800×600 (4:3)</span>
+            <input type="file" accept="image/*" class="hidden" onchange="handleDashPhotoUpload(event, ${idx})" />
+          </label>
+        `;
+      }).join("");
+
+      content.innerHTML = `
+        <form id="dashEditForm" class="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">${escapeHtml(editingCompany.name)}</h2>
+              <p class="text-xs text-slate-500">${escapeHtml(editingCompany.category || "")} • ${escapeHtml(editingCompany.city || "")}</p>
+            </div>
+            <button type="button" onclick="openProfile('${escapeHtml(editingCompany.id)}')" class="text-xs font-semibold text-orange-600 hover:underline">Zobacz publiczny profil →</button>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-900 mb-1.5">Opis firmy i zakres usług</label>
+            <textarea id="dashDesc" rows="5" placeholder="Opisz czym się zajmujesz, od kiedy działasz, jakich materiałów używasz..." class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-orange-400">${escapeHtml(editingCompany.description || "")}</textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-sm font-bold text-slate-900">Galeria realizacji (maks. 3 zdjęcia)</label>
+              <span class="text-[11px] text-slate-500">Wszystkie zdjęcia są automatycznie kadrowane do równego formatu 4:3</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              ${photosSlots}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2 border-t">
+            <button type="submit" id="dashSaveBtn" class="bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition">Zapisz zmiany</button>
+          </div>
+        </form>
+        ${renderPackagesForBusinessHtml(editingCompany.tier)}
+      `;
+
+      document.getElementById("dashEditForm").addEventListener("submit", saveDashboardChanges);
+    }
+
+    async function handleDashPhotoUpload(event, idx) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const resizedDataUrl = await processAndResizeImage(file);
+        if (idx < editingPhotos.length) editingPhotos[idx] = resizedDataUrl;
+        else editingPhotos.push(resizedDataUrl);
+        editingPhotos = editingPhotos.slice(0, MAX_PHOTOS);
+        renderDashboardEditor();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function removeDashPhoto(idx) {
+      editingPhotos.splice(idx, 1);
+      renderDashboardEditor();
+    }
+
+    async function saveDashboardChanges(e) {
+      e.preventDefault();
+      if (!editingCompany) return;
+      const btn = document.getElementById("dashSaveBtn");
+      btn.disabled = true;
+      btn.textContent = "Zapisywanie...";
+
+      const newDesc = document.getElementById("dashDesc").value.trim();
+      const { error } = await sb.from("companies")
+        .update({ description: newDesc, photos: editingPhotos })
+        .eq("id", editingCompany.id);
+
+      btn.disabled = false;
+      btn.textContent = "Zapisz zmiany";
+
+      if (error) return alert("Błąd zapisu: " + error.message);
+
+      editingCompany.description = newDesc;
+      editingCompany.photos = [...editingPhotos];
+      firmsLoaded = false;
+      alert("Zmiany i zdjęcia zostały zapisane.");
     }
 
     async function submitReview(e, companyId) {
@@ -606,11 +813,8 @@
       e.preventDefault();
       const cat = document.getElementById("catSearchCategory").value;
       const city = document.getElementById("catSearchCity").value.trim();
-      if (city && city !== "Twoja lokalizacja") {
-        activeCoords = await geocodeCity(city);
-      } else if (!city) {
-        activeCoords = null;
-      }
+      if (city && city !== "Twoja lokalizacja") activeCoords = await geocodeCity(city);
+      else if (!city) activeCoords = null;
 
       const catObj = findCategoryBySlugOrKey(cat);
       const params = new URLSearchParams();
@@ -637,7 +841,8 @@
         lng: coords ? coords.lng : null,
         description: document.getElementById("addDesc").value.trim() || null,
         tier: "STANDARD",
-        status: "unclaimed"
+        status: "unclaimed",
+        owner_id: currentUser ? currentUser.id : null
       });
       if (error) return alert("Błąd: " + error.message);
       closeModal("addModal");
@@ -665,19 +870,34 @@
     });
 
     async function handleAuth() {
-      if (currentUser) await sb.auth.signOut();
-      else await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+      if (currentUser) {
+        await sb.auth.signOut();
+        showHomeView();
+      } else {
+        await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+      }
     }
 
     async function initAuth() {
       const { data: { session } } = await sb.auth.getSession();
       currentUser = session?.user || null;
       updateAuthBtn();
-      sb.auth.onAuthStateChange((_e, s) => { currentUser = s?.user || null; updateAuthBtn(); });
+      sb.auth.onAuthStateChange((_e, s) => {
+        currentUser = s?.user || null;
+        updateAuthBtn();
+      });
     }
 
     function updateAuthBtn() {
-      document.getElementById("authBtn").textContent = currentUser ? `Wyloguj (${currentUser.email})` : "Zaloguj przez Google";
+      const authBtn = document.getElementById("authBtn");
+      const panelBtn = document.getElementById("panelBtn");
+      if (currentUser) {
+        authBtn.textContent = "Wyloguj";
+        panelBtn.classList.remove("hidden");
+      } else {
+        authBtn.textContent = "Zaloguj przez Google";
+        panelBtn.classList.add("hidden");
+      }
     }
 
     renderCategories();
