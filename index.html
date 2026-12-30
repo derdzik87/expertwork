@@ -307,7 +307,30 @@ function processAvatarImage(file) {
     reader.readAsDataURL(file);
   });
 }
+async function processAndResizeImage(file) {
+  return await processAvatarImage(file);
+}
+    function openLightbox(src) {
+  const modal = document.getElementById("lightboxModal");
+  const img = document.getElementById("lightboxImg");
+  if (!modal || !img || !src) return;
+  img.src = src;
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
 
+function closeLightbox() {
+  const modal = document.getElementById("lightboxModal");
+  const img = document.getElementById("lightboxImg");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  if (img) img.src = "";
+  document.body.style.overflow = "";
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeLightbox();
+});
     function calcDistanceKm(lat1, lng1, lat2, lng2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -593,7 +616,7 @@ function processAvatarImage(file) {
       const galleryHtml = photos.length
         ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">${photos.map(url => `
             <div class="aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-              <img src="${escapeHtml(url)}" alt="Realizacja" class="w-full h-full object-cover" />
+              <img src="${escapeHtml(url)}" alt="Realizacja" onclick="openLightbox(this.src)" class="w-full h-full object-contain cursor-zoom-in hover:opacity-95 transition" title="Kliknij, aby powiększyć" />
             </div>`).join("")}
           </div>`
         : "";
@@ -1012,5 +1035,19 @@ alert("Zmiany i zdjęcia zostały zapisane.");
       openCategoryView(paramKat || "", paramMiasto);
     }
   </script>
+  <!-- LIGHTBOX: POWIĘKSZENIE ZDJĘCIA -->
+<div id="lightboxModal"
+     class="hidden fixed inset-0 z-[100] bg-slate-950/90 flex items-center justify-center p-4"
+     onclick="closeLightbox()">
+  <button type="button"
+          onclick="closeLightbox()"
+          class="absolute top-4 right-4 text-white bg-white/10 hover:bg-white/25 rounded-full w-10 h-10 flex items-center justify-center text-2xl leading-none transition"
+          aria-label="Zamknij">×</button>
+  <img id="lightboxImg"
+       src=""
+       alt="Powiększone zdjęcie"
+       class="max-w-[95vw] max-h-[90vh] object-contain rounded-xl shadow-2xl"
+       onclick="event.stopPropagation()" />
+</div>
 </body>
 </html>
