@@ -219,7 +219,7 @@
 
   <script>
  
-}
+
     const SUPABASE_URL = "https://mlcnggpztjpdslhhktaz.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1sY25nZ3B6dGpwZHNsaGhrdGF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MjE4NzUsImV4cCI6MjExNDA5Nzg3NX0.R_VnYEAZkMyJJJ1SL9VFHsrzfHw81uYTvYj5LMhOdPI";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -241,17 +241,18 @@ async function handleAddCompanyClick() {
     const PHOTO_TARGET_W = 800;
     const PHOTO_TARGET_H = 600;
     const MAX_PHOTOS = 3;
-    function formatDesc(cmd, value = null) {
-  document.getElementById("dashDescEditor")?.focus();
+function formatDesc(cmd, value = null) {
+  const el = document.getElementById("dashDescEditor");
+  if (el) el.focus();
   document.execCommand(cmd, false, value);
 }
 
 function formatDescSize(size) {
   if (!size) return;
-  document.getElementById("dashDescEditor")?.focus();
+  const el = document.getElementById("dashDescEditor");
+  if (el) el.focus();
   document.execCommand("fontSize", false, size);
 }
-
     const CATEGORIES = [
       { key: "Brukarze", label: "Brukarze", slug: "brukarze", icon: "🧱", bg: "bg-stone-100" },
       { key: "Dekarze", label: "Dekarze", slug: "dekarze", icon: "🏠", bg: "bg-slate-50" },
