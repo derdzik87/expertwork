@@ -628,16 +628,13 @@ document.addEventListener("keydown", (e) => {
             <h1 class="text-2xl font-extrabold">${escapeHtml(f.name)}</h1>
             <p class="text-sm text-slate-500">${escapeHtml(f.category || "")} • ${escapeHtml(f.location_label || f.city || "")}</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <a href="tel:${escapeHtml((f.phone || "").replace(/\s+/g, ""))}" class="bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">Zadzwoń</a>
-            <button id="profileClaimBtn" class="bg-orange-500 text-white text-sm font-semibold px-4 py-2 rounded-lg">Zapytaj o wycenę / Przejmij</button>
-          </div>
+         
        </div>
         ${galleryHtml}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
           ${f.phone ? `
             <a href="tel:${escapeHtml(f.phone.replace(/\s+/g, ''))}"
-               class="flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-sm font-semibold transition">
+               class="flex items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 px-4 py-2.5 text-sm font-semibold transition">
               <span>📞</span>
               <span>${escapeHtml(f.phone)}</span>
             </a>
