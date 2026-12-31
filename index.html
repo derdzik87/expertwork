@@ -224,9 +224,9 @@
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1sY25nZ3B6dGpwZHNsaGhrdGF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MjE4NzUsImV4cCI6MjExNDA5Nzg3NX0.R_VnYEAZkMyJJJ1SL9VFHsrzfHw81uYTvYj5LMhOdPI";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     
-   async function handleAddCompanyClick() {
+async function handleAddCompanyClick() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session?.user) {
+  if (!session || !session.user) {
     sessionStorage.setItem("pendingAddCompany", "1");
     await sb.auth.signInWithOAuth({
       provider: "google",
@@ -235,6 +235,7 @@
     return;
   }
   openModal("addModal");
+}
     const SHOW_AD_SLOTS = false;
     const SEARCH_RADIUS_KM = 25;
     const PHOTO_TARGET_W = 800;
