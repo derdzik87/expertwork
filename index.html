@@ -678,7 +678,7 @@ document.addEventListener("keydown", (e) => {
           </form>
         </div>
       `;
-      box.querySelector("#profileClaimBtn").addEventListener("click", () => openClaim(f.id, f.name));
+      box.querySelector("#profileClaimBtn")?.addEventListener("click", () => openClaim(f.id, f.name));
       box.querySelector("#reviewForm").addEventListener("submit", e => submitReview(e, f.id));
     }
 
